@@ -15,10 +15,14 @@ const LoginPage = () => {
   const { login, isLoading, user } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"password" | "code">("password");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
   const [countdown, setCountdown] = useState(0);
+  const account = identifier.trim();
+  const identifierType = account.includes("@") ? "EMAIL" : "PHONE";
 
   const from = (location.state as LocationState | undefined)?.from ?? "/";
 
@@ -40,7 +44,9 @@ const LoginPage = () => {
     setSubmitting(true);
 
     try {
-      const payload: LoginRequest = { identifierType: "PHONE", identifier, code };
+      const payload: LoginRequest = mode === "password"
+        ? { identifierType, identifier: account, password }
+        : { identifierType, identifier: account, code: code.trim() };
       await login(payload);
       navigate(from, { replace: true });
     } catch (err) {
@@ -52,7 +58,7 @@ const LoginPage = () => {
   };
 
   const handleSendCode = async () => {
-    if (!identifier) {
+    if (!account) {
       setError("请先填写账号信息");
       return;
     }
@@ -61,8 +67,8 @@ const LoginPage = () => {
     try {
       const response = await authService.sendCode({
         scene: "LOGIN",
-        identifierType: "PHONE",
-        identifier
+        identifierType,
+        identifier: account
       });
       setCountdown(Math.max(1, response.expireSeconds ?? 300));
     } catch (err) {
@@ -73,22 +79,20 @@ const LoginPage = () => {
     }
   };
 
-  const isDisabled = submitting || !identifier || !code;
+  const isDisabled = submitting || !account || (mode === "password" ? !password : !code.trim());
 
   return (
     <div className={styles.page}>
       <div className={styles.card}>
         <div className={styles.titleBlock}>
           <h1 className={styles.title}>欢迎回来</h1>
-          <p className={styles.subtitle}>登录知光，与知识发光</p>
+          <p className={styles.subtitle}>登录知汇技术知识社区</p>
         </div>
 
         <form className={styles.form} onSubmit={handleSubmit}>
-          {/* 只保留手机号 + 验证码登录，不提供选择 */}
-
           <div className={styles.field}>
             <label className={styles.label} htmlFor="identifier">
-              手机号
+              邮箱或手机号
             </label>
             <input
               id="identifier"
@@ -96,10 +100,16 @@ const LoginPage = () => {
               value={identifier}
               onChange={event => setIdentifier(event.target.value)}
               placeholder="请输入账号"
-              type="tel"
-              autoComplete="tel"
+              autoComplete="username"
             />
           </div>
+          {mode === "password" ? (
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="password">密码</label>
+              <input id="password" className={styles.input} value={password} type="password"
+                onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
+            </div>
+          ) : (
           <div className={styles.field}>
             <label className={styles.label} htmlFor="code">
               验证码
@@ -122,8 +132,15 @@ const LoginPage = () => {
                 {countdown > 0 ? `${countdown}s` : "获取验证码"}
               </button>
             </div>
-            <span className={styles.tips}>验证码用于校验登录，不需要输入密码。</span>
+            <span className={styles.tips}>本地运行时可在后端日志查看验证码。</span>
           </div>
+          )}
+          <button type="button" className={styles.codeButton} onClick={() => {
+            setError(null);
+            setMode(mode === "password" ? "code" : "password");
+          }}>
+            {mode === "password" ? "使用验证码登录" : "使用密码登录"}
+          </button>
 
           {error ? <div className={styles.error}>{error}</div> : null}
 

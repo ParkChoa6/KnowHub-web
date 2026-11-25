@@ -1,4 +1,5 @@
 import styles from "./UserBadge.module.css";
+import Avatar from "./Avatar";
 
 type UserBadgeProps = {
   name: string;
@@ -6,17 +7,11 @@ type UserBadgeProps = {
   avatarUrl?: string;
 };
 
-const getInitial = (value: string) => value.trim().charAt(0).toUpperCase() || "?";
-
 const UserBadge = ({ name, alias, avatarUrl }: UserBadgeProps) => {
   return (
     <div className={styles.badge}>
       <div className={styles.avatar}>
-        {avatarUrl ? (
-          <img src={avatarUrl} alt="avatar" className={styles.avatarImg} />
-        ) : (
-          getInitial(name)
-        )}
+        <Avatar name={name} src={avatarUrl} imageClassName={styles.avatarImg} />
       </div>
       <div className={styles.meta}>
         <span className={styles.name}>{name}</span>

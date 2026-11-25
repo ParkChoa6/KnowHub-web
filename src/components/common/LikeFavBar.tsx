@@ -35,6 +35,7 @@ const LikeFavBar = ({
   const [faved, setFaved] = useState<boolean>(initialState?.faved ?? false);
   const [loadingLike, setLoadingLike] = useState(false);
   const [loadingFav, setLoadingFav] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,6 +68,11 @@ const LikeFavBar = ({
     }
   }, [initialState?.liked, initialState?.faved]);
 
+  useEffect(() => {
+    setLikeCount(initialCounts?.like ?? 0);
+    setFavCount(initialCounts?.fav ?? 0);
+  }, [entityId, initialCounts?.like, initialCounts?.fav]);
+
   const mustLogin = () => {
     navigate("/login", { state: { from: location.pathname } });
   };
@@ -80,6 +86,7 @@ const LikeFavBar = ({
     }
     if (loadingLike) return;
     setLoadingLike(true);
+    setError(null);
     try {
       if (!liked) {
         const resp = await knowpostService.like(entityId, tokens.accessToken, entityType);
@@ -90,8 +97,8 @@ const LikeFavBar = ({
         setLiked(resp.liked);
         if (resp.changed && !resp.liked) setLikeCount((c) => Math.max(0, c - 1));
       }
-    } catch {
-      // 可选：提示错误
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : "点赞操作失败");
     } finally {
       setLoadingLike(false);
     }
@@ -106,6 +113,7 @@ const LikeFavBar = ({
     }
     if (loadingFav) return;
     setLoadingFav(true);
+    setError(null);
     try {
       if (!faved) {
         const resp = await knowpostService.fav(entityId, tokens.accessToken, entityType);
@@ -116,8 +124,8 @@ const LikeFavBar = ({
         setFaved(resp.faved);
         if (resp.changed && !resp.faved) setFavCount((c) => Math.max(0, c - 1));
       }
-    } catch {
-      // 可选：提示错误
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : "收藏操作失败");
     } finally {
       setLoadingFav(false);
     }
@@ -129,6 +137,7 @@ const LikeFavBar = ({
         type="button"
         className={`${styles.btn} ${liked ? styles.liked : ""} ${loadingLike ? styles.disabled : ""}`}
         onClick={onLikeClick}
+        disabled={loadingLike}
         aria-pressed={liked}
         aria-label={liked ? "取消点赞" : "点赞"}
       >
@@ -139,12 +148,14 @@ const LikeFavBar = ({
         type="button"
         className={`${styles.btn} ${faved ? styles.faved : ""} ${loadingFav ? styles.disabled : ""}`}
         onClick={onFavClick}
+        disabled={loadingFav}
         aria-pressed={faved}
         aria-label={faved ? "取消收藏" : "收藏"}
       >
         <BookmarkIcon width={iconSize} height={iconSize} />
         <span className={styles.count}>{favCount}</span>
       </button>
+      {error ? <span role="alert">{error}</span> : null}
     </div>
   );
 };

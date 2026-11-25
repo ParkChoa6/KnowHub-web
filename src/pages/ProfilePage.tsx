@@ -5,6 +5,7 @@ import MainHeader from "@/components/layout/MainHeader";
 import SectionHeader from "@/components/common/SectionHeader";
 import AuthStatus from "@/features/auth/AuthStatus";
 import { useAuth } from "@/context/AuthContext";
+import Avatar from "@/components/common/Avatar";
 import styles from "./ProfilePage.module.css";
 import feedStyles from "./HomePage.module.css";
 import CourseCard from "@/components/cards/CourseCard";
@@ -14,7 +15,7 @@ import RelationCounters from "@/components/common/RelationCounters";
 
 const ProfilePage = () => {
   const { user, tokens } = useAuth();
-  const displayName = user?.nickname ?? user?.phone ?? user?.email ?? "知光用户";
+  const displayName = user?.nickname ?? user?.phone ?? user?.email ?? "知汇用户";
   const avatarInitial = displayName.trim().charAt(0) || "知";
 
   // 领域标签展示：仅解析 tagJson
@@ -82,7 +83,7 @@ const ProfilePage = () => {
     <AppLayout
       header={
         <MainHeader
-          headline="我的知光主页"
+          headline="我的知汇主页"
           subtitle="完善个人信息，积累你的知识资产"
           rightSlot={<AuthStatus />}
         />
@@ -96,11 +97,7 @@ const ProfilePage = () => {
         />
         <div className={styles.profileGrid}>
           <div className={styles.avatarBox}>
-            {user?.avatar ? (
-              <img src={user.avatar} alt="avatar" className={styles.avatarImg} />
-            ) : (
-              <span>{avatarInitial}</span>
-            )}
+            <Avatar name={displayName} src={user?.avatar} initial={avatarInitial} imageClassName={styles.avatarImg} />
           </div>
           <div className={styles.infoBox}>
             <div className={styles.nickname}>{displayName}</div>

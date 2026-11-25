@@ -71,7 +71,7 @@ export type KnowpostDetailResponse = {
   tags: string[];
   authorAvatar?: string;
   authorNickname: string;
-  authorId?: number;
+  authorId?: string | number;
   authorTagJson?: string;
   likeCount: number;
   favoriteCount: number;

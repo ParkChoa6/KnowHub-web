@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import clsx from "clsx";
 import { Link } from "react-router-dom";
 import Tag from "@/components/common/Tag";
+import PostImage from "@/components/common/PostImage";
+import Avatar from "@/components/common/Avatar";
 import { HeartIcon } from "@/components/icons/Icon";
 import { useAuth } from "@/context/AuthContext";
 import { knowpostService } from "@/services/knowpostService";
@@ -183,7 +185,8 @@ const CourseCard = ({
       {/* 图片置于卡片顶部，保持原始比例；播放标识覆盖在封面中央 */}
       {coverImage ? (
         <div className={styles.coverWrap}>
-          <img className={styles.cover} src={coverImage} alt={title} loading="lazy" />
+          <PostImage className={styles.cover} src={coverImage} alt={title} loading="lazy"
+            accessToken={editable ? tokens?.accessToken : undefined} />
           {showPlayBadge ? (
             <div className={styles.playBadge}>
               <svg width="24" height="24" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -210,11 +213,8 @@ const CourseCard = ({
 
       <div className={styles.meta}>
         <div className={styles.teacher}>
-          {teacher.avatarUrl ? (
-            <img className={styles.teacherAvatarImg} src={teacher.avatarUrl} alt={teacher.name} />
-          ) : (
-            <div className={styles.teacherAvatar}>{teacher.avatarText ?? (teacher.name?.charAt(0) || "?")}</div>
-          )}
+          <Avatar name={teacher.name} src={teacher.avatarUrl} initial={teacher.avatarText}
+            imageClassName={styles.teacherAvatarImg} fallbackClassName={styles.teacherAvatar} />
           <div className={styles.teacherInfo}>
             <span className={styles.teacherName}>{teacher.name}</span>
             {authorTags?.length ? (

@@ -2,16 +2,15 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { authService } from "@/services/authService";
 import { useAuth } from "@/context/AuthContext";
-import type { IdentifierType, RegisterRequest } from "@/types/auth";
+import type { RegisterRequest } from "@/types/auth";
 import styles from "./RegisterPage.module.css";
-// 注册方式固定为手机号
-
 const RegisterPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { register } = useAuth();
-  const identifierType: IdentifierType = "PHONE";
   const [identifier, setIdentifier] = useState("");
+  const account = identifier.trim();
+  const identifierType = account.includes("@") ? "EMAIL" : "PHONE";
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -37,7 +36,7 @@ const RegisterPage = () => {
   }, []);
 
   const handleSendCode = async () => {
-    if (!identifier) {
+    if (!account) {
       setError("请先填写账号信息");
       return;
     }
@@ -47,10 +46,10 @@ const RegisterPage = () => {
     try {
       await authService.sendCode({
         scene: "REGISTER",
-        identifier,
+        identifier: account,
         identifierType
       });
-      setMessage("验证码已发送，请注意查收");
+      setMessage("验证码已生成，本地运行时请在后端日志查看");
       setCountdown(60);
     } catch (err) {
       const info = err instanceof Error ? err.message : "验证码发送失败";
@@ -68,7 +67,7 @@ const RegisterPage = () => {
     try {
       const payload: RegisterRequest = {
         identifierType,
-        identifier,
+        identifier: account,
         code,
         password,
         agreeTerms
@@ -88,28 +87,27 @@ const RegisterPage = () => {
     }
   };
 
-  const isDisabled = submitting || !identifier || !code || !password || !agreeTerms;
+  const isDisabled = submitting || !account || !code || !password || !agreeTerms;
 
   return (
     <div className={styles.page}>
       <div className={styles.card}>
         <div className={styles.titleBlock}>
-          <h1 className={styles.title}>加入知光</h1>
+          <h1 className={styles.title}>加入知汇</h1>
           <p className={styles.subtitle}>完成注册，与更多人分享你的知识</p>
         </div>
 
         <form className={styles.form} onSubmit={handleSubmit}>
 
           <div className={styles.field}>
-            <label className={styles.label} htmlFor="identifier">手机号</label>
+            <label className={styles.label} htmlFor="identifier">邮箱或手机号</label>
             <input
               id="identifier"
               className={styles.input}
               value={identifier}
               onChange={event => setIdentifier(event.target.value)}
               placeholder="请输入账号"
-              type="tel"
-              autoComplete="tel"
+              autoComplete="username"
             />
           </div>
 
@@ -163,12 +161,7 @@ const RegisterPage = () => {
                 checked={agreeTerms}
                 onChange={event => setAgreeTerms(event.target.checked)}
               />
-              <label className={styles.label} htmlFor="agreeTerms">
-                我已阅读并同意
-                <a href="#" onClick={e => e.preventDefault()}>《用户协议》</a>
-                和
-                <a href="#" onClick={e => e.preventDefault()}>《隐私政策》</a>
-              </label>
+              <label className={styles.label} htmlFor="agreeTerms">我确认注册本地社区账号</label>
             </div>
           </div>
 

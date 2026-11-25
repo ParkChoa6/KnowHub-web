@@ -10,7 +10,6 @@ import type { FeedItem } from "@/types/knowpost";
 import CourseCard from "@/components/cards/CourseCard";
 import LikeFavBar from "@/components/common/LikeFavBar";
 import feedStyles from "./HomePage.module.css";
-import { useAuth } from "@/context/AuthContext";
 
 const SearchPage = () => {
   const [q, setQ] = useState("");
@@ -23,15 +22,16 @@ const SearchPage = () => {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const debounceRef = useRef<number | null>(null);
-  const { user } = useAuth();
-  const [showLoginHint, setShowLoginHint] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searched, setSearched] = useState(false);
 
   const executeSearch = async (keyword: string) => {
     const text = keyword.trim();
     if (!text) return;
-    if (!user) {
-      setShowLoginHint(true);
-    }
+    if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+    setSuggestions([]);
+    setError(null);
+    setSearched(true);
     setQ(text);
     setLoading(true);
     try {
@@ -39,7 +39,8 @@ const SearchPage = () => {
       setItems(resp.items ?? []);
       setAfter(resp.nextAfter ?? null);
       setHasMore(!!resp.hasMore);
-    } catch {
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : "搜索暂不可用");
       setItems([]);
       setAfter(null);
       setHasMore(false);
@@ -52,8 +53,8 @@ const SearchPage = () => {
     <AppLayout
       header={
         <MainHeader
-          headline="搜索你想学习的知识"
-          subtitle="从提示词或你的历史记录开始探索，连接灵感与成长"
+          headline="搜索社区知文"
+          subtitle="按标题、摘要或标签查找公开内容"
           rightSlot={<AuthStatus />}
         >
           <SearchBar
@@ -87,12 +88,8 @@ const SearchPage = () => {
       }
     >
       <>
-        {showLoginHint && !user ? (
-          <div className={styles.loginHint}>
-            当前为未登录状态，登录后可获得更完整的推荐与学习记录。
-          </div>
-        ) : null}
-        <SectionHeader title="搜索结果" subtitle={loading ? "加载中…" : items.length ? `共 ${items.length} 条（可能有更多）` : "请输入关键词后搜索"} />
+        {error ? <p role="alert">{error}</p> : null}
+        <SectionHeader title="搜索结果" subtitle={loading ? "加载中…" : items.length ? `已加载 ${items.length} 条` : searched ? "没有找到匹配的知文" : "请输入关键词后搜索"} />
         <div className={feedStyles.masonry}>
           {items.map(item => (
             <div key={item.id} className={feedStyles.masonryItem}>

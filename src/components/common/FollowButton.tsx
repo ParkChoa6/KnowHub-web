@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import styles from "./FollowButton.module.css";
 
 type FollowButtonProps = {
-  targetUserId?: number; // 若无则不展示
+  targetUserId?: number | string;
   compact?: boolean;
 };
 
@@ -13,6 +13,7 @@ const FollowButton = ({ targetUserId, compact }: FollowButtonProps) => {
   const [loading, setLoading] = useState(false);
   const [following, setFollowing] = useState(false);
   const [mutual, setMutual] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const run = async () => {
@@ -35,20 +36,18 @@ const FollowButton = ({ targetUserId, compact }: FollowButtonProps) => {
   const onClick = async () => {
     if (!tokens?.accessToken) return;
     setLoading(true);
+    setError(null);
     try {
       if (following) {
         await relationService.unfollow(targetUserId, tokens.accessToken);
-        setFollowing(false);
-        setMutual(false);
       } else {
         await relationService.follow(targetUserId, tokens.accessToken);
-        setFollowing(true);
-        // 互相关注状态需重新拉取或由后端返回，这里暂不推断
-        try {
-          const s = await relationService.status(targetUserId, tokens.accessToken);
-          setMutual(s.mutual);
-        } catch {}
       }
+      const status = await relationService.status(targetUserId, tokens.accessToken);
+      setFollowing(status.following);
+      setMutual(status.mutual);
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : "关注操作失败");
     } finally {
       setLoading(false);
     }
@@ -58,7 +57,7 @@ const FollowButton = ({ targetUserId, compact }: FollowButtonProps) => {
   const label = following ? "已关注" : "关注";
 
   return (
-    <button type="button" className={className} onClick={onClick} disabled={loading} aria-pressed={following}>
+    <><button type="button" className={className} onClick={onClick} disabled={loading} aria-pressed={following}>
       <svg className={styles.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {following ? (
           <path d="M20 6L9 17l-5-5" />
@@ -68,7 +67,7 @@ const FollowButton = ({ targetUserId, compact }: FollowButtonProps) => {
       </svg>
       {label}
       {mutual ? <span className={styles.mutualBadge}>互关</span> : null}
-    </button>
+    </button>{error ? <span role="alert">{error}</span> : null}</>
   );
 };
 

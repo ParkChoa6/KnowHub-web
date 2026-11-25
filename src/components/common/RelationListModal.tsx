@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import styles from "./RelationListModal.module.css";
 import { relationService } from "@/services/relationService";
 import { useAuth } from "@/context/AuthContext";
+import Avatar from "./Avatar";
 import type { ProfileResponse } from "@/types/profile";
 
 type Mode = "following" | "followers";
@@ -98,12 +99,9 @@ const RelationListModal = ({ open, onClose, userId, mode }: RelationListModalPro
             <div className={styles._list_1q1ln_52}>
               {profiles.map((p) => (
                 <div key={p.id} className={styles._item_1q1ln_59}>
-                  {p.avatar ? (
-                    <img className={styles._avatar_1q1ln_69} src={p.avatar} alt={p.nickname} />
-                  ) : (
-                    <div className={styles._avatar_1q1ln_69}>{initialChar(p.nickname, p.id)}</div>
-                  )}
-                  <div className={styles._name_1q1ln_80}>{p.nickname || "知光用户"}</div>
+                  <Avatar name={p.nickname || "知汇用户"} src={p.avatar} initial={initialChar(p.nickname, p.id)}
+                    imageClassName={styles._avatar_1q1ln_69} fallbackClassName={styles._avatar_1q1ln_69} />
+                  <div className={styles._name_1q1ln_80}>{p.nickname || "知汇用户"}</div>
                 </div>
               ))}
             </div>

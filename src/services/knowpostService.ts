@@ -60,8 +60,8 @@ export const knowpostService = {
   ,
 
   // 获取首页 Feed 列表（公开内容）
-  feed: (page = 1, size = 20) =>
-    apiFetch<FeedResponse>(`${KNOWPOST_PREFIX}/feed?page=${page}&size=${size}`)
+  feed: (page = 1, size = 20, accessToken?: string | null) =>
+    apiFetch<FeedResponse>(`${KNOWPOST_PREFIX}/feed?page=${page}&size=${size}`, { accessToken })
   ,
 
   // 获取我的知文（需鉴权）
@@ -129,10 +129,19 @@ export const knowpostService = {
 /**
  * 直传到预签名 URL。注意：S3/OSS 会在响应头返回 ETag。
  */
-export async function uploadToPresigned(putUrl: string, headers: Record<string, string>, file: File) {
+export const isLocalAsset = (url: string) => url.startsWith("/api/v1/storage/local/");
+
+export function fetchPostAsset(url: string, token?: string, signal?: AbortSignal) {
+  const headers = isLocalAsset(url) && token ? { Authorization: `Bearer ${token}` } : undefined;
+  return fetch(url, { headers, credentials: "omit", signal });
+}
+
+export async function uploadToPresigned(putUrl: string, headers: Record<string, string>, file: File, accessToken?: string) {
+  const requestHeaders = { ...headers };
+  if (isLocalAsset(putUrl) && accessToken) requestHeaders.Authorization = `Bearer ${accessToken}`;
   const resp = await fetch(putUrl, {
     method: "PUT",
-    headers,
+    headers: requestHeaders,
     body: file,
     // 跨域上传通常不需要携带凭据
     credentials: "omit"

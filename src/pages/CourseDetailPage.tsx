@@ -7,13 +7,17 @@ import SectionHeader from "@/components/common/SectionHeader";
 import { ArrowRightIcon } from "@/components/icons/Icon";
 import AuthStatus from "@/features/auth/AuthStatus";
 import styles from "./CourseDetailPage.module.css";
-import { knowpostService } from "@/services/knowpostService";
+import { fetchPostAsset, knowpostService } from "@/services/knowpostService";
 import { useAuth } from "@/context/AuthContext";
 import type { KnowpostDetailResponse } from "@/types/knowpost";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import LikeFavBar from "@/components/common/LikeFavBar";
 import FollowButton from "@/components/common/FollowButton";
+import PostImage from "@/components/common/PostImage";
+import Avatar from "@/components/common/Avatar";
+
+const optionalAi = import.meta.env.VITE_ENABLE_OPTIONAL_AI === "true";
 
 const CourseDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -52,6 +56,8 @@ const CourseDetailPage = () => {
     const run = async () => {
       if (!id) return;
       setError(null);
+      setContentText("");
+      setContentError(null);
       try {
         const resp = await knowpostService.detail(id, tokens?.accessToken ?? undefined);
         if (cancelled) return;
@@ -62,7 +68,7 @@ const CourseDetailPage = () => {
           const allowAnonymous = resp.visible === "public";
           if (allowAnonymous || !!tokens?.accessToken) {
             try {
-              const text = await fetch(resp.contentUrl, { credentials: "omit" }).then(r => {
+              const text = await fetchPostAsset(resp.contentUrl, tokens?.accessToken).then(r => {
                 if (!r.ok) throw new Error(`HTTP ${r.status}`);
                 return r.text();
               });
@@ -71,7 +77,7 @@ const CourseDetailPage = () => {
                 setContentError(null);
               }
             } catch (e) {
-              if (!cancelled) setContentError("正文暂不可读，可能为非公开或跨域受限");
+              if (!cancelled) setContentError("正文暂时无法加载");
             }
           } else {
             setContentError("该知文非公开，请登录后查看正文");
@@ -211,7 +217,8 @@ const CourseDetailPage = () => {
               const isLastVisible = idx === visibleCount - 1 && detail.images.length > visibleCount;
               return (
                 <div key={src + idx} className={styles.imageItem} onClick={() => openPreview(idx)}>
-                  <img className={styles.image} src={src} alt={detail.title} />
+                  <PostImage className={styles.image} src={src} alt={detail.title}
+                    accessToken={detail.visible === "public" ? undefined : tokens?.accessToken} />
                   {isLastVisible ? (
                     <div className={styles.moreBadge}>+{detail.images.length - visibleCount}</div>
                   ) : null}
@@ -226,13 +233,12 @@ const CourseDetailPage = () => {
         <div className={styles.titleBlock}>
           <div className={styles.titleRow}></div>
           <div className={styles.meta}>
-            {detail?.authorAvatar ? (
-              <img className={styles.authorAvatar} src={detail.authorAvatar} alt={detail.authorNickname} />
-            ) : null}
+            {detail ? <Avatar name={detail.authorNickname} src={detail.authorAvatar} imageClassName={styles.authorAvatar}
+              fallbackClassName={`${styles.authorAvatar} ${styles.authorInitial}`} /> : null}
             <span className={styles.authorName}>{detail?.authorNickname ?? ""}</span>
             {(() => {
               const derivedId = detail?.authorId ?? parseAvatarUserId(detail?.authorAvatar);
-              const isSelf = (derivedId && user?.id === derivedId) || (!!detail?.authorNickname && !!user?.nickname && detail.authorNickname === user.nickname);
+              const isSelf = user?.id != null && String(user.id) === String(derivedId);
               return derivedId && !isSelf ? <FollowButton targetUserId={derivedId} /> : null;
             })()}
           </div>
@@ -259,7 +265,7 @@ const CourseDetailPage = () => {
 
         <SectionHeader title="内容正文" subtitle="" />
 
-        <div className={styles.contentRow}>
+        <div className={optionalAi ? styles.contentRow : styles.contentMain}>
           <div className={styles.contentMain}>
             <div className={`${styles.body} ${styles.markdown}`}>
               {contentText ? (
@@ -285,7 +291,7 @@ const CourseDetailPage = () => {
             ) : null}
           </div>
 
-          <aside className={styles.ragPanel}>
+          {optionalAi ? <aside className={styles.ragPanel}>
             <div className={styles.ragBody}>
               <textarea
                 className={styles.ragTextarea}
@@ -336,7 +342,7 @@ const CourseDetailPage = () => {
                 )}
               </div>
             </div>
-          </aside>
+          </aside> : null}
         </div>
 
         {previewOpen && detail?.images?.length ? (
@@ -348,7 +354,8 @@ const CourseDetailPage = () => {
               onMouseLeave={handlePreviewMouseLeave}
               onClick={(e) => e.stopPropagation()}
             >
-              <img className={styles.previewImage} src={detail.images[previewIndex]} alt={detail.title} />
+              <PostImage className={styles.previewImage} src={detail.images[previewIndex]} alt={detail.title}
+                accessToken={detail.visible === "public" ? undefined : tokens?.accessToken} />
               <button
                 type="button"
                 className={`${styles.navButton} ${styles.navButtonLeft} ${showNavLeft ? styles.navButtonVisible : ""}`}

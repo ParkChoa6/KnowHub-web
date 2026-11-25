@@ -5,6 +5,7 @@ import SectionHeader from "@/components/common/SectionHeader";
 import TagInput from "@/components/common/TagInput";
 import AuthStatus from "@/features/auth/AuthStatus";
 import { useAuth } from "@/context/AuthContext";
+import Avatar from "@/components/common/Avatar";
 import { profileService } from "@/services/profileService";
 import { authService } from "@/services/authService";
 import type { Gender, ProfileUpdateRequest } from "@/types/profile";
@@ -173,14 +174,10 @@ const EditProfilePage = () => {
         <div className={styles.grid}>
           <div className={styles.avatarPanel}>
             <div className={styles.avatarPreview} onClick={onAvatarClick} role="button" aria-label="点击上传头像" tabIndex={0}>
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="avatar" className={styles.avatarImg} />
-              ) : (
-                <span>{avatarInitial}</span>
-              )}
+              <Avatar name={nickname || "知汇用户"} src={avatarUrl} initial={avatarInitial} imageClassName={styles.avatarImg} />
             </div>
             {/* 隐藏的文件输入，由点击头像触发 */}
-            <input ref={fileInputRef} id="avatar" type="file" accept="image/*" onChange={onAvatarFileChange} style={{ display: "none" }} />
+            <input ref={fileInputRef} id="avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={onAvatarFileChange} style={{ display: "none" }} />
             {uploading ? <span style={{ color: "var(--color-text-muted)" }}>上传中...</span> : null}
           </div>
 
@@ -194,7 +191,7 @@ const EditProfilePage = () => {
               <input id="phone" className={styles.input} value={phone} onChange={e => setPhone(e.target.value)} placeholder="绑定手机号方便联系" />
             </div>
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="zgId">知光 ID</label>
+              <label className={styles.label} htmlFor="zgId">知汇 ID</label>
               <input id="zgId" className={styles.input} value={zgId} onChange={e => setZgId(e.target.value)} placeholder="用于个性化主页地址" />
             </div>
             <div className={styles.field}>

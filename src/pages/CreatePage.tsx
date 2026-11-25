@@ -2,21 +2,21 @@ import AppLayout from "@/components/layout/AppLayout";
 import MainHeader from "@/components/layout/MainHeader";
 import SectionHeader from "@/components/common/SectionHeader";
 import TagInput from "@/components/common/TagInput";
-import Select from "@/components/common/Select";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
 import { knowpostService, uploadToPresigned, computeSha256 } from "@/services/knowpostService";
 import AuthStatus from "@/features/auth/AuthStatus";
 import { useAuth } from "@/context/AuthContext";
 import styles from "./CreatePage.module.css";
 
+const optionalAi = import.meta.env.VITE_ENABLE_OPTIONAL_AI === "true";
+
 const CreatePage = () => {
-  const { user, tokens } = useAuth();
-  const [type, setType] = useState("图文");
+  const { user, tokens, isLoading } = useAuth();
+  const navigate = useNavigate();
   const [tags, setTags] = useState<string[]>([]);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [isFree, setIsFree] = useState(true);
-  const [price, setPrice] = useState<number>(0);
   const [visiblePublic, setVisiblePublic] = useState(true);
   const [summary, setSummary] = useState("");
   const [aiSummaryEnabled, setAiSummaryEnabled] = useState(false);
@@ -30,8 +30,13 @@ const CreatePage = () => {
   // 图片直传相关
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
-  const [uploadedImgUrls, setUploadedImgUrls] = useState<string[]>([]);
+  const [uploadedImages, setUploadedImages] = useState<Array<{ url: string; preview: string }>>([]);
+  const previewObjects = useRef<string[]>([]);
   const MAX_IMAGES = 15;
+
+  useEffect(() => () => {
+    previewObjects.current.forEach(url => URL.revokeObjectURL(url));
+  }, []);
 
   const ensureDraft = async (): Promise<string> => {
     if (postId) return postId;
@@ -49,7 +54,7 @@ const CreatePage = () => {
     setImageUploading(true);
     try {
       const id = await ensureDraft();
-      const currentCount = uploadedImgUrls.length;
+      const currentCount = uploadedImages.length;
       const remaining = Math.max(0, MAX_IMAGES - currentCount);
       if (remaining <= 0) {
         setError(`最多可选择 ${MAX_IMAGES} 张图片`);
@@ -60,16 +65,17 @@ const CreatePage = () => {
       for (const f of arr) {
         const match = f.name.match(/\.[^.]+$/);
         const ext = match ? match[0] : ".jpg";
-        const contentType = f.type || (ext.toLowerCase() === ".png" ? "image/png" : ext.toLowerCase() === ".svg" ? "image/svg+xml" : "image/jpeg");
+        const contentType = f.type;
         const presign = await knowpostService.presign({
           scene: "knowpost_image",
           postId: id,
           contentType,
           ext
         });
-        await uploadToPresigned(presign.putUrl, presign.headers, f);
-        const publicUrl = presign.putUrl.split("?")[0];
-        setUploadedImgUrls(prev => [...prev, publicUrl]);
+        await uploadToPresigned(presign.putUrl, presign.headers, f, tokens?.accessToken);
+        const preview = URL.createObjectURL(f);
+        previewObjects.current.push(preview);
+        setUploadedImages(prev => [...prev, { url: presign.putUrl.split("?")[0], preview }]);
       }
       const ignored = allSelected.length - arr.length;
       setMessage(`图片上传成功：${arr.length} 张${ignored > 0 ? `（已超过上限，忽略 ${ignored} 张）` : ""}`);
@@ -82,6 +88,7 @@ const CreatePage = () => {
   };
 
   const handlePublish = async () => {
+    if (!tokens?.accessToken || submitting || imageUploading) return;
     setMessage(null);
     setError(null);
     if (!title.trim()) {
@@ -111,7 +118,7 @@ const CreatePage = () => {
         contentType: "text/markdown",
         ext: ".md"
       });
-      const { etag } = await uploadToPresigned(presign.putUrl, presign.headers, file);
+      const { etag } = await uploadToPresigned(presign.putUrl, presign.headers, file, tokens.accessToken);
 
       // 3) 确认正文
       await knowpostService.confirmContent(id, {
@@ -126,7 +133,7 @@ const CreatePage = () => {
       await knowpostService.update(id, {
         title: title.trim(),
         tags: tags.length ? tags : undefined,
-        imgUrls: uploadedImgUrls.length ? uploadedImgUrls : undefined,
+        imgUrls: uploadedImages.map(image => image.url),
         visible: visiblePublic ? "public" : "private",
         isTop: false,
         description: description || undefined
@@ -134,7 +141,7 @@ const CreatePage = () => {
 
       // 5) 发布
       await knowpostService.publish(id);
-      setMessage("发布成功 ✅");
+      navigate(`/post/${id}`, { replace: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "发布失败";
       setError(msg);
@@ -173,6 +180,8 @@ const CreatePage = () => {
     }
   };
 
+  if (!isLoading && !user) return <Navigate to="/login" state={{ from: "/create" }} replace />;
+
   return (
     <AppLayout
       header={
@@ -198,24 +207,14 @@ const CreatePage = () => {
               onChange={e => setTitle(e.target.value)}
             />
           </div>
-          <Select
-            id="type"
-            label="内容类型 *"
-            value={type}
-            onChange={setType}
-            options={[
-              { label: "图文", value: "图文" },
-              { label: "视频", value: "视频" }
-            ]}
-          />
           <div className={`${styles.field} ${styles.fullWidth}`}>
-            <label className={styles.label}>图片（多选） *</label>
+            <label className={styles.label}>配图（可选，可多选）</label>
             <div
               className={styles.uploadBox}
               role="button"
               tabIndex={0}
               onClick={() => {
-                if (uploadedImgUrls.length >= MAX_IMAGES) {
+                if (uploadedImages.length >= MAX_IMAGES) {
                   setError(`最多可选择 ${MAX_IMAGES} 张图片`);
                   return;
                 }
@@ -224,20 +223,20 @@ const CreatePage = () => {
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click(); }}
             >
               <span>{imageUploading ? "正在上传…" : "点击上传图片"}</span>
-              <small>支持 JPG / PNG / SVG，最多 {MAX_IMAGES} 张；单张不超过 5MB（已选 {uploadedImgUrls.length} / {MAX_IMAGES}）</small>
+              <small>支持 JPEG、PNG、WebP、GIF，最多 {MAX_IMAGES} 张，每张不超过 10 MB（已选 {uploadedImages.length} 张）</small>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 multiple
                 className={styles.fileInputHidden}
                 onChange={e => handleSelectImages(e.target.files)}
               />
             </div>
-            {uploadedImgUrls.length > 0 ? (
+            {uploadedImages.length > 0 ? (
               <div className={styles.thumbGrid}>
-                {uploadedImgUrls.map((url, idx) => (
-                  <img key={idx} src={url} alt="" className={styles.thumb} onClick={() => setPreviewUrl(url)} />
+                {uploadedImages.map(image => (
+                  <img key={image.url} src={image.preview} alt="" className={styles.thumb} onClick={() => setPreviewUrl(image.preview)} />
                 ))}
               </div>
             ) : null}
@@ -257,7 +256,7 @@ const CreatePage = () => {
           <div className={`${styles.field} ${styles.fullWidth}`}>
             <div className={styles.fieldHeader}>
               <label className={styles.label} htmlFor="summary">知识摘要</label>
-              <div className={styles.headActions}>
+              {optionalAi ? <div className={styles.headActions}>
                 <span>AI 摘要</span>
                 <div
                   className={`${styles.inlineSwitch} ${aiSummaryEnabled ? styles.inlineSwitchOn : ""}`}
@@ -269,7 +268,7 @@ const CreatePage = () => {
                   onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleToggleAiSummary(); }}
                 />
                 {aiSummaryLoading ? <small className={styles.muted}>生成中…</small> : null}
-              </div>
+              </div> : null}
             </div>
             <textarea
               id="summary"
@@ -283,21 +282,6 @@ const CreatePage = () => {
             </small>
           </div>
           <div className={styles.field}>
-            <label className={styles.label} htmlFor="price">
-              价格
-            </label>
-            <input
-              id="price"
-              className={styles.input}
-              type="number"
-              min="0"
-              step="0.1"
-              value={isFree ? 0 : price}
-              onChange={e => setPrice(Number(e.target.value))}
-              disabled={isFree}
-            />
-          </div>
-          <div className={styles.field}>
             <label className={styles.label} htmlFor="tags">
               标签
             </label>
@@ -307,21 +291,6 @@ const CreatePage = () => {
               onChange={setTags}
               placeholder="输入标签后按回车"
             />
-          </div>
-          <div className={`${styles.field} ${styles.fullWidth}`}>
-            <div
-              className={styles.toggle}
-              role="button"
-              tabIndex={0}
-              onClick={() => setIsFree(prev => !prev)}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setIsFree(prev => !prev); }}
-            >
-              <div>
-                <div className={styles.label}>免费分享</div>
-                <small>{isFree ? "已开启" : "关闭后可设置价格"}</small>
-              </div>
-              <div className={`${styles.switch} ${isFree ? styles.switchOn : ""}`} aria-hidden="true" />
-            </div>
           </div>
           <div className={`${styles.field} ${styles.fullWidth}`}>
             <div
@@ -340,7 +309,7 @@ const CreatePage = () => {
           </div>
         </div>
         <div className={styles.actions}>
-          <button type="button" className={styles.submit} onClick={handlePublish} disabled={submitting}>
+          <button type="button" className={styles.submit} onClick={handlePublish} disabled={submitting || imageUploading || !user}>
             {submitting ? "发布中…" : "发布"}
           </button>
         </div>

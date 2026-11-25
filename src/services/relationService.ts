@@ -5,20 +5,20 @@ import type { ProfileResponse } from "@/types/profile";
 const RELATION_PREFIX = "/api/v1/relation";
 
 export const relationService = {
-  follow: (toUserId: number, accessToken: string) =>
-    apiFetch<boolean>(`${RELATION_PREFIX}/follow?toUserId=${toUserId}`, {
+  follow: (toUserId: number | string, accessToken: string) =>
+    apiFetch<boolean>(`${RELATION_PREFIX}/follow?toUserId=${encodeURIComponent(toUserId)}`, {
       method: "POST",
       accessToken
     }),
 
-  unfollow: (toUserId: number, accessToken: string) =>
-    apiFetch<boolean>(`${RELATION_PREFIX}/unfollow?toUserId=${toUserId}`, {
+  unfollow: (toUserId: number | string, accessToken: string) =>
+    apiFetch<boolean>(`${RELATION_PREFIX}/unfollow?toUserId=${encodeURIComponent(toUserId)}`, {
       method: "POST",
       accessToken
     }),
 
-  status: (toUserId: number, accessToken: string) =>
-    apiFetch<RelationStatusResponse>(`${RELATION_PREFIX}/status?toUserId=${toUserId}`, {
+  status: (toUserId: number | string, accessToken: string) =>
+    apiFetch<RelationStatusResponse>(`${RELATION_PREFIX}/status?toUserId=${encodeURIComponent(toUserId)}`, {
       accessToken
     }),
 
