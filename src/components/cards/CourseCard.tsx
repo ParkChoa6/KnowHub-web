@@ -181,8 +181,6 @@ const CourseCard = ({
 
   const content = (
     <>
-      {/* 取消免费标识展示，保持卡片简洁 */}
-      {/* 图片置于卡片顶部，保持原始比例；播放标识覆盖在封面中央 */}
       {coverImage ? (
         <div className={styles.coverWrap}>
           <PostImage className={styles.cover} src={coverImage} alt={title} loading="lazy"
@@ -198,7 +196,10 @@ const CourseCard = ({
       ) : null}
 
       <div className={styles.content}>
-        <h3 className={styles.title}>{title}</h3>
+        <h3 className={clsx(styles.title, editable && !coverImage && styles.editableTitle)}>
+          {(detail?.isTop ?? isTop) ? <span className={styles.topBadge}>置顶</span> : null}
+          {title}
+        </h3>
         {summary.trim() ? (
           <p className={styles.description}>{renderEmHighlightedText(summary)}</p>
         ) : null}
@@ -211,47 +212,11 @@ const CourseCard = ({
         ) : null}
       </div>
 
-      <div className={styles.meta}>
-        <div className={styles.teacher}>
-          <Avatar name={teacher.name} src={teacher.avatarUrl} initial={teacher.avatarText}
-            imageClassName={styles.teacherAvatarImg} fallbackClassName={styles.teacherAvatar} />
-          <div className={styles.teacherInfo}>
-            <span className={styles.teacherName}>{teacher.name}</span>
-            {authorTags?.length ? (
-              <div className={styles.authorTags}>
-                {authorTags.map(tag => (
-                  <span key={tag} className={styles.authorTag}>#{tag}</span>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        </div>
-        {footerExtra ? null : (
-          <div className={styles.stats}>
-            {stats ? (
-              <>
-                <span className={styles.statItem}>
-                  <HeartIcon width={16} height={16} strokeWidth={1.6} />
-                  {stats.likes}
-                </span>
-                <span className={styles.statItem}>👁️ {stats.views}</span>
-              </>
-            ) : null}
-          </div>
-        )}
-      </div>
-
-      {footerExtra ? (
-        <div className={styles.footerExtra}>{footerExtra}</div>
-      ) : null}
     </>
   );
 
   return (
     <article className={clsx(styles.card, className)}>
-      {(detail?.isTop ?? isTop) ? (
-        <div className={styles.topBadge}><span>置顶</span></div>
-      ) : null}
       {editable ? (
         <>
           <button ref={buttonRef} type="button" className={styles.menuButton} onClick={() => toggleMenu(id)} aria-haspopup="true" aria-expanded={menuOpen} title="编辑">
@@ -276,7 +241,34 @@ const CourseCard = ({
           ) : null}
         </>
       ) : null}
-      {to ? <Link to={to}>{content}</Link> : content}
+      {to ? <Link className={styles.cardBody} to={to}>{content}</Link> : <div className={styles.cardBody}>{content}</div>}
+      <div className={styles.meta}>
+        <div className={styles.teacher}>
+          <Avatar name={teacher.name} src={teacher.avatarUrl} initial={teacher.avatarText}
+            imageClassName={styles.teacherAvatarImg} fallbackClassName={styles.teacherAvatar} />
+          <div className={styles.teacherInfo}>
+            <span className={styles.teacherName}>{teacher.name}</span>
+            {authorTags?.length ? (
+              <div className={styles.authorTags}>
+                {authorTags.map(tag => (
+                  <span key={tag} className={styles.authorTag}>#{tag}</span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
+        {footerExtra ? (
+          <div className={styles.footerExtra}>{footerExtra}</div>
+        ) : stats ? (
+          <div className={styles.stats}>
+            <span className={styles.statItem}>
+              <HeartIcon width={16} height={16} strokeWidth={1.6} />
+              {stats.likes}
+            </span>
+            <span className={styles.statItem}>👁️ {stats.views}</span>
+          </div>
+        ) : null}
+      </div>
     </article>
   );
 };

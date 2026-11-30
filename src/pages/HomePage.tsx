@@ -4,6 +4,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import MainHeader from "@/components/layout/MainHeader";
 import CourseCard from "@/components/cards/CourseCard";
 import LikeFavBar from "@/components/common/LikeFavBar";
+import { CreateIcon } from "@/components/icons/Icon";
 import { knowpostService } from "@/services/knowpostService";
 import AuthStatus from "@/features/auth/AuthStatus";
 import { useAuth } from "@/context/AuthContext";
@@ -15,7 +16,7 @@ const HomePage = () => {
   const [items, setItems] = useState<FeedItem[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,52 +45,59 @@ const HomePage = () => {
 
   return (
     <AppLayout
+      variant="cardless"
       header={
         <MainHeader
-          headline="知汇 · 技术知识社区"
-          subtitle="浏览社区新知，分享你的技术实践"
+          headline="技术知识社区"
+          subtitle="阅读技术笔记，分享项目实践"
           rightSlot={<AuthStatus />}
-        >
-          <div className={styles.feedHeading}>
-            <h2>最新知文</h2>
-            <Link className={styles.createLink} to="/create">发布知文</Link>
-          </div>
-        </MainHeader>
+        />
       }
     >
-      {error ? <div role="alert">{error}</div> : null}
-      <div className={styles.masonry}>
-        {items.map(item => (
-          <div key={item.id} className={styles.masonryItem}>
-            <CourseCard
-              id={item.id}
-              title={item.title}
-              summary={item.description ?? ""}
-              tags={item.tags ?? []}
-              authorTags={(() => {
-                try {
-                  return item.tagJson ? (JSON.parse(item.tagJson) as unknown[]).filter((t) => typeof t === "string") as string[] : [];
-                } catch {
-                  return [];
-                }
-              })()}
-              teacher={{ name: item.authorNickname, avatarUrl: item.authorAvatar ?? item.authorAvator }}
-              coverImage={item.coverImage}
-                to={`/post/${item.id}`}
-              footerExtra={<LikeFavBar entityId={item.id} compact initialCounts={{ like: item.likeCount ?? 0, fav: item.favoriteCount ?? 0 }} initialState={{ liked: item.liked, faved: item.faved }} />}
-            />
+      <section className={styles.feed} aria-labelledby="latest-posts">
+        <div className={styles.feedHeading}>
+          <h2 id="latest-posts">最新知文</h2>
+          <Link className="primary-button" to="/create">
+            <CreateIcon width={17} height={17} aria-hidden="true" />
+            发布知文
+          </Link>
+        </div>
+        {error ? <p className={styles.error} role="alert">{error}</p> : null}
+        {items.length > 0 ? (
+          <div className={styles.masonry}>
+            {items.map(item => (
+              <div key={item.id} className={styles.masonryItem}>
+                <CourseCard
+                  id={item.id}
+                  title={item.title}
+                  summary={item.description ?? ""}
+                  tags={item.tags ?? []}
+                  authorTags={(() => {
+                    try {
+                      return item.tagJson ? (JSON.parse(item.tagJson) as unknown[]).filter((t) => typeof t === "string") as string[] : [];
+                    } catch {
+                      return [];
+                    }
+                  })()}
+                  teacher={{ name: item.authorNickname, avatarUrl: item.authorAvatar ?? item.authorAvator }}
+                  coverImage={item.coverImage}
+                  to={`/post/${item.id}`}
+                  footerExtra={<LikeFavBar entityId={item.id} compact initialCounts={{ like: item.likeCount ?? 0, fav: item.favoriteCount ?? 0 }} initialState={{ liked: item.liked, faved: item.faved }} />}
+                />
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      {loading ? <p role="status">加载中…</p> : null}
-      {!loading && !error && items.length === 0 ? <p>这一页暂无知文</p> : null}
-      <nav className={styles.pagination} aria-label="Feed 分页">
-        <button type="button" className="ghost-button" disabled={page === 1 || loading}
-          onClick={() => setPage(current => current - 1)}>上一页</button>
-        <span>第 {page} 页</span>
-        <button type="button" className="ghost-button" disabled={!hasMore || loading}
-          onClick={() => setPage(current => current + 1)}>下一页</button>
-      </nav>
+        ) : null}
+        {loading ? <p className={styles.status} role="status">正在加载知文…</p> : null}
+        {!loading && !error && items.length === 0 ? <p className={styles.status}>这一页暂无知文</p> : null}
+        <nav className={styles.pagination} aria-label="Feed 分页">
+          <button type="button" className="ghost-button" disabled={page === 1 || loading}
+            onClick={() => setPage(current => current - 1)}>上一页</button>
+          <span>第 {page} 页</span>
+          <button type="button" className="ghost-button" disabled={!hasMore || loading}
+            onClick={() => setPage(current => current + 1)}>下一页</button>
+        </nav>
+      </section>
     </AppLayout>
   );
 };

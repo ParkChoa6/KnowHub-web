@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { CreateIcon, HomeIcon, ProfileIcon, SearchIcon, SparkIcon } from "@/components/icons/Icon";
 import styles from "./Sidebar.module.css";
 
@@ -12,10 +12,16 @@ const navItems = [
 const Sidebar = () => {
   return (
     <aside className={styles.sidebar}>
-      <div className={styles.logo}>
-        <SparkIcon width={30} height={30} stroke="none" fill="#fff" />
-      </div>
-      <nav className={styles.nav}>
+      <Link className={styles.brand} to="/" aria-label="知汇首页">
+        <span className={styles.logo} aria-hidden="true">
+          <SparkIcon width={21} height={21} stroke="none" fill="currentColor" />
+        </span>
+        <span className={styles.brandText}>
+          <strong>知汇</strong>
+          <span>KnowHub</span>
+        </span>
+      </Link>
+      <nav className={styles.nav} aria-label="主导航">
         {navItems.map(({ to, label, Icon }) => (
           <NavLink
             key={to}
@@ -28,11 +34,6 @@ const Sidebar = () => {
           </NavLink>
         ))}
       </nav>
-      <div className={styles.divider} />
-      <div className={styles.footer}>
-        <span>知汇</span>
-        <div>KnowHub</div>
-      </div>
     </aside>
   );
 };

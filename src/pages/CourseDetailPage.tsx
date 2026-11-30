@@ -202,14 +202,14 @@ const CourseDetailPage = () => {
     <AppLayout
       header={
         <MainHeader
-          headline={detail?.title ?? ""}
+          headline={detail?.title ?? "知文详情"}
           subtitle=""
           rightSlot={<AuthStatus />}
         />
       }
       variant="cardless"
     >
-      <article className={styles.detailCard}>
+      <article className={optionalAi ? styles.detailCard : `${styles.detailCard} ${styles.readingCard}`}>
         {error ? <div style={{ color: "var(--color-danger)" }}>{error}</div> : null}
         {detail?.images?.length ? (
           <div ref={rowRef} className={styles.imageRow}>
@@ -231,7 +231,6 @@ const CourseDetailPage = () => {
           </div>
         ) : null}
         <div className={styles.titleBlock}>
-          <div className={styles.titleRow}></div>
           <div className={styles.meta}>
             {detail ? <Avatar name={detail.authorNickname} src={detail.authorAvatar} imageClassName={styles.authorAvatar}
               fallbackClassName={`${styles.authorAvatar} ${styles.authorInitial}`} /> : null}

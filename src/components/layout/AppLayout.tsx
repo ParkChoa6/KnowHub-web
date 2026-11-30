@@ -12,10 +12,10 @@ const AppLayout = ({ header, children, variant = "default" }: AppLayoutProps) =>
   return (
     <div className="app-shell">
       <Sidebar />
-      <div className={styles.container}>
+      <main className={styles.container}>
         {header}
         <div className={variant === "default" ? styles.pageCard : styles.main}>{children}</div>
-      </div>
+      </main>
     </div>
   );
 };

@@ -2,12 +2,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
+  max-width: 100%;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--color-primary-strong);
-  background: rgba(255, 169, 88, 0.18);
+  background: var(--color-primary-soft);
+  overflow-wrap: anywhere;
 }
 
 .toneSuccess {

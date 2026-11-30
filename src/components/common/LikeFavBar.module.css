@@ -1,7 +1,8 @@
 ._bar {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   font-size: 13px;
   color: var(--color-text-muted);
 }
@@ -9,26 +10,40 @@
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 7px;
   border: 0;
-  outline: none;
+  border-radius: var(--radius-sm);
   background: transparent;
+  color: inherit;
   cursor: pointer;
   user-select: none;
 }
 
-.btn:hover { color: var(--color-text); }
+.btn:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
 
-.liked { color: #e74c3c; }
+.liked,
 .faved { color: var(--color-primary-strong); }
+
+.liked svg,
+.faved svg { fill: currentColor; }
 
 .count {
   min-width: 10px;
 }
 
 .compact .btn {
-  padding: 0;
+  min-height: 30px;
+  padding: 3px 5px;
+}
+
+._bar [role="alert"] {
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
 }
 
 .disabled {
